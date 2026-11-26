@@ -50,7 +50,7 @@ def load_1119() -> pd.DataFrame:
 
 def kps(row):
     real = real_keypoints(row)
-    return (real, 640 / 480) if real else (synth_keypoints(row), 1.0)
+    return (real, 848 / 480) if real else (synth_keypoints(row), 1.0)
 
 
 def calib(gp: pd.DataFrame, base_pose: str):

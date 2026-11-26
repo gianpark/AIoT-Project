@@ -7,6 +7,8 @@
 
 사용: python scripts/replay_judge_on_logs.py [--logs data/side_logs] [--out experiments/replay_confusion.md]
 """
+# 11/26 수정: 재생 시 frame_aspect를 640/480에서 848/480(D455 컬러 스트림 실제 해상도, 앱과 같음)으로 바꿈.
+# 예전 값은 손목-코 거리(턱 괴기)를 부풀렸다. 좌표 없는 로그(합성 keypoint)는 영향 없음.
 from __future__ import annotations
 
 import argparse
@@ -63,7 +65,7 @@ def synth_keypoints(row) -> list[Keypoint]:
 def classify(row):
     d = {c: num(row.get(c)) for c in DEPTH_COLS}
     real = real_keypoints(row)
-    j = judge(real, d, frame_aspect=640 / 480) if real else judge(synth_keypoints(row), d, frame_aspect=1.0)
+    j = judge(real, d, frame_aspect=848 / 480) if real else judge(synth_keypoints(row), d, frame_aspect=1.0)
     return j.posture_level, j.posture_kind, {k for k, _ in j.issues}
 
 

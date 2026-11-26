@@ -16,7 +16,7 @@ _orig = dec.wrist_face_distance
 
 
 def make(ws):
-    def f(keypoints, frame_aspect=640 / 480, min_score=0.3):
+    def f(keypoints, frame_aspect=848 / 480, min_score=0.3):
         nose, l_sh, r_sh = keypoints[0], keypoints[5], keypoints[6]
         if nose.score < min_score or l_sh.score < min_score or r_sh.score < min_score:
             return None

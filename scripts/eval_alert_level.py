@@ -48,7 +48,7 @@ def judge_row(row, shift: float):
     if d["neck_forward_offset_m"] is not None:
         d["neck_forward_offset_m"] += shift
     real = real_keypoints(row)
-    return judge(real, d, frame_aspect=640 / 480) if real else judge(synth_keypoints(row), d, frame_aspect=1.0)
+    return judge(real, d, frame_aspect=848 / 480) if real else judge(synth_keypoints(row), d, frame_aspect=1.0)
 
 
 def replay(judgements, t, phase):

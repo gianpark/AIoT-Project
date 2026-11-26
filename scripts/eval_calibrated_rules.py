@@ -39,7 +39,7 @@ def judge_row(row, shift, dc, T, chest_rule, chin_rule):
     if d["neck_forward_offset_m"] is not None:
         d["neck_forward_offset_m"] += shift
     real = real_keypoints(row)
-    kps, asp = (real, 640 / 480) if real else (synth_keypoints(row), 1.0)
+    kps, asp = (real, 848 / 480) if real else (synth_keypoints(row), 1.0)
     j = judge(kps, d, frame_aspect=asp)
     if chin_rule:
         wf = wrist_face_distance(kps, asp)

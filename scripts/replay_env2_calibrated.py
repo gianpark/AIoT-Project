@@ -25,7 +25,7 @@ def classify(row, shift):
     if d["neck_forward_offset_m"] is not None:
         d["neck_forward_offset_m"] += shift
     real = real_keypoints(row)
-    j = judge(real, d, frame_aspect=640 / 480) if real else judge(synth_keypoints(row), d, frame_aspect=1.0)
+    j = judge(real, d, frame_aspect=848 / 480) if real else judge(synth_keypoints(row), d, frame_aspect=1.0)
     return j.posture_level, j.posture_kind
 
 

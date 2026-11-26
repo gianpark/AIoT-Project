@@ -10,7 +10,8 @@ def kps(nose_x=0.5, shoulder_dx=0.0):
             for i in range(17)]
 
 
-def depth(head=0.55, chest=0.66, recline=-0.05):
+def depth(head=0.54, chest=0.66, recline=-0.05):
+    # 11/26: 기본 머리-가슴 차를 0.11 -> 0.12 m로(뒤로 기댐 경고 기준 0.115로 바꾼 뒤 0.11은 경고). 7명 정상 중앙값 0.119~0.156 m.
     return {"head_depth_m": head, "chest_depth_m": chest, "hip_depth_m": chest + recline,
             "neck_forward_offset_m": chest - head, "torso_recline_offset_m": recline}
 
@@ -137,7 +138,7 @@ def test_issues_lists_all_compound_problems():
 
 
 def test_oct8_back_lean_thresholds():
-    """10/8 수집: 머리-가슴 차 normal 0.12~0.16은 정상, 기댐(약) 0.08은 경고, 0.115는 정상~주의 경계."""
+    """10/8 수집: 머리-가슴 차 normal 0.12~0.16은 정상, 기댐(약) 0.08은 경고. 11/26부터 경고 기준 0.115."""
     base = {"head_depth_m": 0.60, "chest_depth_m": 0.75, "hip_depth_m": None, "torso_recline_offset_m": None}
     assert judge(kps(), {**base, "neck_forward_offset_m": 0.14}).posture_kind is None
     assert judge(kps(), {**base, "neck_forward_offset_m": 0.12}).posture_kind is None
@@ -146,11 +147,11 @@ def test_oct8_back_lean_thresholds():
 
 
 def test_neck_forward_detected_from_head_chest_offset():
-    """10/8: 고개 내밈(약) 머리-가슴 차 0.18~0.21 -> 경고, 정상 0.16 이하는 정상."""
+    """10/8: 고개 내밈(약) 머리-가슴 차 0.18~0.21 -> 경고. 11/26 경고 기준 0.16으로 바꾼 뒤 정상은 0.15(시작값) 이하."""
     base = {"head_depth_m": 0.50, "chest_depth_m": 0.70, "hip_depth_m": None, "torso_recline_offset_m": None}
     j = judge(kps(), {**base, "neck_forward_offset_m": 0.21})
     assert j.posture_level == WARNING and j.posture_kind == "neck_forward"
-    assert judge(kps(), {**base, "neck_forward_offset_m": 0.16}).posture_kind is None
+    assert judge(kps(), {**base, "neck_forward_offset_m": 0.15}).posture_kind is None
 
 
 def test_chin_rest_from_wrist_near_face_and_compound():
