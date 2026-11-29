@@ -63,18 +63,41 @@ def build(p01_dir: str, with_env2: bool) -> pd.DataFrame:
     return d
 
 
+CALIB_UNIT = "person"  # --calib sitting: 앉은 회차(rep)마다 따로 보정(11/29). person: 사람(환경)마다 한 번(11/5 원래 방식)
+
+
+def units(d: pd.DataFrame) -> pd.Series:
+    """보정 단위. sitting이면 사람·환경·회차. normal이 없는 회차는 같은 사람의 가장 가까운 회차 기준을 쓴다."""
+    if CALIB_UNIT == "person":
+        return d["pid"]
+    return d["pid"] + "_" + d["rep"].astype(str)
+
+
 def baseline_frames(d: pd.DataFrame) -> list[int]:
     bl: list[int] = []
-    for k in d["pid"].unique():
-        bl += list(d[(d.pid == k) & (d.pose == "normal")].sort_values("timestamp").index[:CALIB_FRAMES])
+    u = units(d)
+    for k in u.unique():
+        bl += list(d[(u == k) & (d.pose == "normal")].sort_values("timestamp").index[:CALIB_FRAMES])
     return bl
+
+
+def ref_unit(d: pd.DataFrame, u: pd.Series, k: str, bl_units: set) -> str:
+    if k in bl_units:
+        return k
+    pid = d.loc[u == k, "pid"].iloc[0]
+    r = int(k.rsplit("_r", 1)[1])
+    cand = sorted((abs(int(x.rsplit("_r", 1)[1]) - r), x) for x in bl_units if x.startswith(pid + "_r"))
+    return cand[0][1]
 
 
 def calibrate(d: pd.DataFrame, bl: list[int], cols: list[str]) -> pd.DataFrame:
     d = d.copy()
-    for k in d["pid"].unique():
-        idx = [i for i in bl if d.loc[i, "pid"] == k]
-        d.loc[d.pid == k, cols] = d.loc[d.pid == k, cols] - d.loc[idx, cols].median()
+    u = units(d)
+    bl_units = set(u.loc[bl])
+    for k in u.unique():
+        ref = ref_unit(d, u, k, bl_units)
+        idx = [i for i in bl if u.loc[i] == ref]
+        d.loc[u == k, cols] = d.loc[u == k, cols] - d.loc[idx, cols].median()
     return d
 
 
@@ -204,7 +227,9 @@ def mode_binary(a):
     R = pd.DataFrame(rows)
     m = R.groupby(["setting", "set", "seed"], sort=False)[["나쁜자세_검출률", "정상_정답률", "균형정확도"]].mean().reset_index()
     g = m.groupby(["setting", "set"], sort=False)[["나쁜자세_검출률", "정상_정답률", "균형정확도"]].mean().reset_index()
-    return ["# 정상/나쁨 이진 분류", "", "프레임 단위, 평가 대상 사람은 학습에서 제외, seed 3개 평균.", "", md_table(g)]
+    per = R.groupby(["setting", "set", "test"], sort=False)[["정상_정답률", "균형정확도"]].mean().reset_index()
+    return ["# 정상/나쁨 이진 분류", "", "프레임 단위, 평가 대상 사람은 학습에서 제외, seed 3개 평균.", "", md_table(g),
+            "", "## 참가자별 (seed 평균)", "", md_table(per)]
 
 
 def mode_split(a):
@@ -257,12 +282,15 @@ def main() -> None:
     ap.add_argument("--model", default="rf", choices=["rf", "lgbm", "xgb"])
     ap.add_argument("--p01-dir", default="data/side_p01_v2")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--calib", default="person", choices=["person", "sitting"])
     a = ap.parse_args()
-    global MODEL
-    MODEL = a.model
+    global MODEL, CALIB_UNIT
+    MODEL, CALIB_UNIT = a.model, a.calib
     L = {"lopo": mode_lopo, "cross_env": mode_cross_env, "binary": mode_binary, "split": mode_split}[a.mode](a)
-    suffix = "" if a.model == "rf" else f"_{a.model}"
-    out = a.out or f"experiments/lateral_study_{a.mode}{suffix}.md"
+    suffix = ("" if a.model == "rf" else f"_{a.model}") + ("" if a.calib == "person" else "_sitting")
+    out = a.out or f"experiments/lateral_study_1129/lateral_study_{a.mode}{suffix}.md"
+    L.insert(1, f"\n보정 단위: {a.calib} (sitting = 앉은 회차마다 그 회차 normal 처음 {CALIB_FRAMES}프레임 중앙값). "
+                "features_2d 화면비 848/480 수정 반영(11/29).")
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     open(out, "w", encoding="utf-8").write("\n".join(L) + "\n")
     print("\n".join(L))
