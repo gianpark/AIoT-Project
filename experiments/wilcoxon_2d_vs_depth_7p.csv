@@ -1,0 +1,7 @@
+compare,calib,n_pos,n,median_diff,W,p
+depth vs 2D,none,6,7,0.221,1.0,0.0312
+depth vs 2D,session,7,7,0.116,0.0,0.0156
+both vs depth,none,5,7,0.016,6.0,0.2188
+both vs depth,session,4,7,0.098,6.0,0.2188
+both vs 2D,none,6,7,0.327,1.0,0.0312
+both vs 2D,session,7,7,0.237,0.0,0.0156
