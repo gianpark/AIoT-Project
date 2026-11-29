@@ -708,8 +708,12 @@ def main():
     parser.add_argument("--judge", action="store_true",
                          help="자세·거리 판정(정상/주의/경고 + 화면 근접)을 화면에 표시하고, 샘플 주기마다 알림 조건을 "
                               "검사해 터미널에 출력한다 (5주차 판정 로직 1차 통합, src/logic/decision.py)")
-    parser.add_argument("--personal-calibration", action="store_true",
-                         help="--judge와 함께 사용: c 키로 정상 앉은 자세를 150회 샘플링해 세션 개인 보정을 수행한다")
+    parser.add_argument("--personal-calibration", dest="personal_calibration", action="store_true", default=True,
+                         help="--judge에서 세션 개인 보정을 켠다(11/29부터 기본값). 시작하자마자 정상 앉은 자세를 150회 "
+                              "샘플링하고, c 키로 언제든 다시 보정한다. 환경이 바뀌면 보정 없이 정상 자세 오경고가 크게 "
+                              "늘어난다(환경 2 재생: 새 임계값에서 보정 없음 95%, 보정 0%)")
+    parser.add_argument("--no-personal-calibration", dest="personal_calibration", action="store_false",
+                         help="세션 개인 보정을 끈다(비교 실험용)")
     parser.add_argument("--caution-alert", action="store_true",
                          help="--judge에서 주의 이상이 연속 3회(5초 간격) 이어지면 종류를 말하지 않는 약한 'caution' 알림을 추가한다 "
                               "(11/6 오프라인 평가: 환경 1 검출 +15~30%%p, 정상 오경고 0%%. 앱 실사용 검증 전)")
@@ -897,8 +901,11 @@ def main():
                            if args.judge and args.personal_calibration else None)
     personal_calibration_last_sample_t = 0.0
     PERSONAL_CALIBRATION_SAMPLE_INTERVAL = 0.15  # 연속 프레임 과대표집 완화
-    if args.personal_calibration and not args.judge:
-        print("개인 자세 보정은 --judge 옵션과 함께 사용해야 합니다.")
+    if personal_calibrator is not None:
+        # 11/29: 기본으로 켜고 시작하자마자 수집한다. 수집 중에는 알림을 내지 않는다(보정 전 값으로 울리지 않게).
+        personal_calibrator.start()
+        print("개인 자세 보정 시작: 평소의 바른 앉은 자세를 유지하세요(약 25~30초). "
+              "끝나기 전에는 알림을 내지 않습니다. 다시 하려면 c 키.")
     last_sample_t = None
     from src.pose.side_view import SideViewSmoother
     body_smoother, arm_smoother = SideViewSmoother(), SideViewSmoother()  # 측면 뷰 떨림 완화(EMA)
@@ -1136,7 +1143,8 @@ def main():
                 now = time.time()
                 if last_sample_t is None or now - last_sample_t >= args.sample_interval:
                     last_sample_t = now
-                    for alert in alert_machine.update(now, judgement):
+                    calibrating = personal_calibrator is not None and personal_calibrator.is_collecting
+                    for alert in ([] if calibrating else alert_machine.update(now, judgement)):
                         print(f"[알림 +{now - judge_start_t:6.1f}s] {alert} — {', '.join(judgement.reasons)}")
 
             if compare_writer is not None and cmp_variants is not None and not in_countdown and depth_lookup is not None:
