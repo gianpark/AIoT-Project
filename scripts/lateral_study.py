@@ -63,6 +63,7 @@ def build(p01_dir: str, with_env2: bool) -> pd.DataFrame:
     return d
 
 
+SEPARATE_SITTINGS = {"p02_e1", "p03_e1"}
 CALIB_UNIT = "person"  # --calib sitting: 앉은 회차(rep)마다 따로 보정(11/29). person: 사람(환경)마다 한 번(11/5 원래 방식)
 
 
@@ -70,7 +71,10 @@ def units(d: pd.DataFrame) -> pd.Series:
     """보정 단위. sitting이면 사람·환경·회차. normal이 없는 회차는 같은 사람의 가장 가까운 회차 기준을 쓴다."""
     if CALIB_UNIT == "person":
         return d["pid"]
-    return d["pid"] + "_" + d["rep"].astype(str)
+    # data/side_logs(p02, p03)는 회차(r1~r3)마다 따로 앉아 찍었다(15분~1주 간격).
+    # p01-R1(side_p01_v2)과 환경 2는 한 번 앉은 상태로 이어서 찍었으므로 사람(환경)당 한 단위.
+    sep = d["pid"].isin(SEPARATE_SITTINGS)
+    return d["pid"].where(~sep, d["pid"] + "_" + d["rep"].astype(str))
 
 
 def baseline_frames(d: pd.DataFrame) -> list[int]:
